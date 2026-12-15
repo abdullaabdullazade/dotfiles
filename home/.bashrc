@@ -57,6 +57,7 @@ export PATH=$HOME/Android/Sdk/platform-tools:$HOME/Android/Sdk/emulator:$PATH
 # Claude Code — multi-account switch
 alias claude1='CLAUDE_CONFIG_DIR=~/.claude claude'          # esas hesab (movcud)
 alias claude2='CLAUDE_CONFIG_DIR=~/.claude-acc2 claude'     # ikinci hesab
+alias claude3='CLAUDE_CONFIG_DIR=~/.claude-acc3 claude'     # ucuncu hesab
 
 
 # >>> grok installer >>>
@@ -76,3 +77,20 @@ export PATH=/home/abdullaxows/.strix/bin:$PATH
 export STRIX_LLM="deepseek/deepseek-v4-pro"
 export LLM_API_KEY="REPLACE_ME"
 export LLM_API_BASE="https://api.deepseek.com"
+
+# opencode
+export PATH=/home/abdullaxows/.opencode/bin:$PATH
+export REA_JADX_MCP_JAR="$HOME/.local/share/rea/jadx-headless-mcp-0.7.1-all.jar"
+
+## [Completion]
+## Completion scripts setup. Remove the following line to uninstall
+[ -f /home/abdullaxows/.dart-cli-completion/bash-config.bash ] && . /home/abdullaxows/.dart-cli-completion/bash-config.bash || true
+## [/Completion]
+
+export PATH="/home/abdullaxows/.shorebird/bin:$PATH"
+claudep() { GW=$(ip route | awk "/default/ {print \$3; exit}"); HTTPS_PROXY=http://$GW:8080 HTTP_PROXY=http://$GW:8080 NO_PROXY=localhost,127.0.0.1,::1 no_proxy=localhost,127.0.0.1,::1 claude "$@"; }
+
+# Go (also set in fish config; GUI apps read PATH from the bash login shell)
+export GOROOT="$HOME/.local/go-sdk/go"
+export GOPATH="$HOME/go"
+export PATH="$GOROOT/bin:$GOPATH/bin:$PATH"

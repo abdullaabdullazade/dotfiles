@@ -1,29 +1,100 @@
-# Core packages this setup needs (Fedora 43 / dnf).
-# Install with:  sudo dnf install $(grep -v '^#' packages.txt)
+# Packages this setup needs (Fedora 43 / dnf). Only what is installed on the
+# reference machine. fedora-install.sh enables the repos first.
+
+# --- Hyprland (copr: solopasha/hyprland) ---
 hyprland
+hyprland-uwsm
+uwsm
 hypridle
 hyprlock
 hyprpaper
-quickshell-git
+hyprpicker
+hyprshot
+hyprsunset
+hyprcursor
+xdg-desktop-portal-hyprland
+xdg-desktop-portal-gtk
+xdg-desktop-portal-kde
 matugen
 swww
 mpvpaper
+grimblast
+cliphist
+
+# --- Quickshell shell (copr: errornointernet/quickshell) ---
+quickshell-git
+qt6-qt5compat
+qt6-qtpositioning
+qt6-qtsvg
+qt6-qtwayland
+qt6-qtmultimedia
+qt6-qtsensors
+qt6-qtvirtualkeyboard
+kf6-kirigami
+kf6-syntax-highlighting
+
+# --- Material You colours (repo: home:luisbocanegra) ---
+kde-material-you-colors
+python-materialyoucolor
+python-pywal16
+python3-pillow
+
+# --- Tools the bar / scripts call ---
+grim
+slurp
+swappy
+wf-recorder
+wl-clipboard
+wtype
+ydotool
+brightnessctl
+playerctl
+ddcutil
+jq
+socat
+bc
+curl
+tesseract
+geoclue2
+qalculate
+libqalculate
+kdialog
+translate-shell
+upower
+polkit
+polkit-kde
+gnome-keyring
+NetworkManager
+blueman
+pavucontrol
+
+# --- Apps / shell ---
 kitty
-foot
 fish
+starship
+eza
 fuzzel
 wlogout
-cava
 btop
+cava
 mpv
-starship
+nautilus
+loupe
+
+# --- Theming (darkly: copr deltacopy/darkly) ---
+darkly
+darkly-qt5
+darkly-qt6
+adw-gtk3-theme
 kvantum
 kvantum-qt5
 qt5ct
 qt6ct
-grimblast
-cliphist
-pavucontrol
-blueman
-polkit
-NetworkManager
+google-noto-emoji-fonts
+
+# --- Login screen ---
+sddm
+
+# --- Editor / browser (Microsoft + Brave repos) ---
+code
+brave-browser

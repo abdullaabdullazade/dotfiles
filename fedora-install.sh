@@ -1,51 +1,141 @@
 #!/usr/bin/env bash
-# fedora-install.sh — bring up this end-4 / illogical-impulse rice on a fresh
-# Fedora (tested on Fedora 43 Workstation).
+# fedora-install.sh — rebuild this whole desktop on a fresh Fedora 43 install.
 #
-# Does three things:
-#   1. enables the COPRs these packages come from
-#   2. installs everything in packages.txt
-#   3. runs ./install.sh to deploy the dotfiles
+#   git clone https://github.com/abdullaabdullazade/dotfiles ~/dotfiles
+#   cd ~/dotfiles && ./fedora-install.sh
 #
-# Run as your normal user (it will call sudo when needed):
-#   ./fedora-install.sh
+# Steps (each is safe to re-run):
+#   1. repos     RPM Fusion, COPRs, home:luisbocanegra, VS Code, Brave
+#   2. packages  everything in packages.txt
+#   3. flatpaks  Discord, DBeaver (Flathub)
+#   4. fonts     JetBrainsMono Nerd Font, Material Symbols Rounded
+#   5. cursor    Bibata Modern Classic / Ice
+#   6. sddm      sddm-astronaut-theme (purple_leaves), sddm as login manager
+#   7. vscode    extensions from vscode/extensions.txt
+#   8. dotfiles  ./install.sh (symlinks configs, bin/, vscode settings)
+#   9. gsettings GTK theme, cursor, dark mode
+#
+# Run as your normal user; it calls sudo when needed.
+# Extra args are passed to install.sh (e.g. --copy).
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
-c_b=$'\e[34m'; c_g=$'\e[32m'; c_0=$'\e[0m'
+REPO="$PWD"
+c_b=$'\e[34m'; c_g=$'\e[32m'; c_y=$'\e[33m'; c_0=$'\e[0m'
 info(){ printf '%s[*]%s %s\n' "$c_b" "$c_0" "$*"; }
 ok(){   printf '%s[+]%s %s\n' "$c_g" "$c_0" "$*"; }
+warn(){ printf '%s[!]%s %s\n' "$c_y" "$c_0" "$*"; }
 
 command -v dnf >/dev/null || { echo "dnf not found — this script is Fedora-only."; exit 1; }
+[ "$(id -u)" -ne 0 ] || { echo "run as your normal user, not root."; exit 1; }
+FEDORA="$(rpm -E %fedora)"
 
-# 1. COPRs (where the Hyprland ecosystem + quickshell + starship live on Fedora)
+# ---------------------------------------------------------------- 1. repos
+info "repos"
+sudo dnf -y install \
+  "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-${FEDORA}.noarch.rpm" \
+  "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-${FEDORA}.noarch.rpm" \
+  dnf-plugins-core git curl tar xz unzip || true
+
 COPRS=(
-  solopasha/hyprland        # hyprland, hypridle/lock/paper, matugen, swww, grimblast, mpvpaper
-  errornointernet/quickshell
+  solopasha/hyprland          # hyprland + hypr* tools, matugen, swww, grimblast, cliphist
+  errornointernet/quickshell  # quickshell-git (the illogical-impulse bar)
   atim/starship
+  deltacopy/darkly            # Qt style
 )
-for c in "${COPRS[@]}"; do
-  info "enabling copr: $c"
-  sudo dnf -y copr enable "$c"
+for c in "${COPRS[@]}"; do sudo dnf -y copr enable "$c"; done
+
+# kde-material-you-colors, python-materialyoucolor, python-pywal16
+sudo curl -fsSL -o /etc/yum.repos.d/home:luisbocanegra.repo \
+  "https://download.opensuse.org/repositories/home:/luisbocanegra/Fedora_${FEDORA}/home:luisbocanegra.repo"
+
+# VS Code
+sudo rpm --import https://packages.microsoft.com/keys/microsoft.asc
+sudo tee /etc/yum.repos.d/vscode.repo >/dev/null <<'EOF'
+[code]
+name=Visual Studio Code
+baseurl=https://packages.microsoft.com/yumrepos/vscode
+enabled=1
+autorefresh=1
+type=rpm-md
+gpgcheck=1
+gpgkey=https://packages.microsoft.com/keys/microsoft.asc
+EOF
+
+# Brave (default browser in mimeapps.list)
+sudo dnf config-manager addrepo --overwrite \
+  --from-repofile=https://brave-browser-rpm-release.s3.brave.com/brave-browser.repo
+
+# ------------------------------------------------------------- 2. packages
+info "packages (packages.txt)"
+# shellcheck disable=SC2046
+sudo dnf -y install --refresh $(grep -vE '^\s*#|^\s*$' packages.txt)
+
+# ------------------------------------------------------------- 3. flatpaks
+info "flatpaks"
+flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak install -y --user flathub com.discordapp.Discord io.dbeaver.DBeaverCommunity || warn "flatpak install failed — skipping"
+
+# ---------------------------------------------------------------- 4. fonts
+info "fonts -> ~/.local/share/fonts"
+FONTS="$HOME/.local/share/fonts"
+mkdir -p "$FONTS/TTF" "$FONTS/ttf-material-symbols-variable"
+if ! ls "$FONTS"/TTF/JetBrainsMonoNerdFont-*.ttf >/dev/null 2>&1; then
+  curl -fsSL https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz \
+    | tar -xJ -C "$FONTS/TTF" --wildcards '*.ttf'
+fi
+MS="$FONTS/ttf-material-symbols-variable/MaterialSymbolsRounded[FILL,GRAD,opsz,wght].ttf"
+[ -f "$MS" ] || curl -fsSL -o "$MS" \
+  "https://raw.githubusercontent.com/google/material-design-icons/master/variablefont/MaterialSymbolsRounded%5BFILL,GRAD,opsz,wght%5D.ttf"
+fc-cache -f >/dev/null
+
+# --------------------------------------------------------------- 5. cursor
+info "cursor -> ~/.icons"
+mkdir -p "$HOME/.icons"
+for c in Bibata-Modern-Classic Bibata-Modern-Ice; do
+  [ -d "$HOME/.icons/$c" ] || curl -fsSL \
+    "https://github.com/ful1e5/Bibata_Cursor/releases/latest/download/$c.tar.xz" | tar -xJ -C "$HOME/.icons"
 done
 
-# 2. packages
-info "installing packages from packages.txt"
-# shellcheck disable=SC2046
-sudo dnf -y install $(grep -vE '^\s*#|^\s*$' packages.txt)
+# ----------------------------------------------------------------- 6. sddm
+info "sddm + astronaut theme"
+THEME=/usr/share/sddm/themes/sddm-astronaut-theme
+if [ ! -d "$THEME" ]; then
+  sudo git clone --depth 1 https://github.com/Keyitdev/sddm-astronaut-theme "$THEME"
+fi
+sudo cp -r "$THEME"/Fonts/* /usr/share/fonts/ 2>/dev/null || true
+sudo cp "$REPO/sddm/purple_leaves.conf" "$THEME/Themes/purple_leaves.conf"
+sudo sed -i 's#^ConfigFile=.*#ConfigFile=Themes/purple_leaves.conf#' "$THEME/metadata.desktop"
+sudo mkdir -p /etc/sddm.conf.d
+sudo cp "$REPO/sddm/sddm.conf" /etc/sddm.conf
+sudo cp "$REPO/sddm/virtualkbd.conf" /etc/sddm.conf.d/virtualkbd.conf
+sudo systemctl disable gdm 2>/dev/null || true
+sudo systemctl enable --force sddm
+sudo systemctl set-default graphical.target
 
-# extras most end-4 dots need that aren't core
-info "installing common extras"
-sudo dnf -y install \
-  wl-clipboard brightnessctl playerctl \
-  fonts-rajdhani-nerd-fonts jetbrains-mono-fonts-all \
-  papirus-icon-theme ddcutil 2>/dev/null || true
+# --------------------------------------------------------------- 7. vscode
+info "vscode extensions"
+if command -v code >/dev/null; then
+  grep -vE '^\s*$' vscode/extensions.txt | while read -r ext; do
+    code --install-extension "$ext" --force >/dev/null 2>&1 || warn "extension not found: $ext"
+  done
+fi
 
-# 3. deploy dotfiles
+# ------------------------------------------------------------- 8. dotfiles
 info "deploying dotfiles"
 ./install.sh "$@"
 
+# ------------------------------------------------------------ 9. gsettings
+info "gsettings"
+gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3-dark'
+gsettings set org.gnome.desktop.interface icon-theme 'Adwaita'
+gsettings set org.gnome.desktop.interface cursor-theme 'Bibata-Modern-Classic'
+gsettings set org.gnome.desktop.interface cursor-size 24
+gsettings set org.gnome.desktop.interface font-name 'Adwaita Sans 11'
+gsettings set org.gnome.desktop.interface monospace-font-name 'Adwaita Mono 11'
+gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
+xdg-user-dirs-update 2>/dev/null || true
+
 echo
-ok "Fedora setup complete."
-ok "Log into a Hyprland session (SDDM/greetd) to start the rice."
-echo "   Then press Super to open the shell; Ctrl+Super+T = wallpaper selector."
+ok "Fedora setup complete. Reboot, pick the Hyprland session in SDDM and log in."
+echo "   Super = shell, Ctrl+Super+T = wallpaper selector, scr-hdmi / scr-laptop = displays."

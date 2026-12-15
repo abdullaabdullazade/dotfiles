@@ -75,6 +75,13 @@ if [ -d "$REPO/bin" ]; then
   done
 fi
 
+# vscode/ -> ~/.config/Code/User (settings + keybindings only; extensions via fedora-install.sh)
+if [ -d "$REPO/vscode" ]; then
+  for f in settings.json keybindings.json; do
+    deploy "$REPO/vscode/$f" "$HOME/.config/Code/User/$f"
+  done
+fi
+
 # wallpapers -> ~/Pictures/Wallpapers (always copied, never symlinked)
 if [ -d "$REPO/wallpapers" ]; then
   info "wallpapers -> ~/Pictures/Wallpapers"

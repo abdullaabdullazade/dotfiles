@@ -43,6 +43,7 @@ alias vpndown='sudo wg-quick down wg0'
 # Claude Code — multi-account switch
 alias claude1='env CLAUDE_CONFIG_DIR=$HOME/.claude claude'
 alias claude2='env CLAUDE_CONFIG_DIR=$HOME/.claude-acc2 claude'
+alias claude3='env CLAUDE_CONFIG_DIR=$HOME/.claude-acc3 claude'
 
 
 # Added by Antigravity CLI installer

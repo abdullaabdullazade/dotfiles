@@ -24,17 +24,32 @@
 
 ## Install
 
-### Fedora — one shot
+### Fedora — one shot (fresh install → same desktop)
 
-Enables the COPRs, installs every package, deploys the dotfiles:
+On a clean Fedora 43 Workstation:
 
 ```bash
+sudo dnf -y install git
 git clone https://github.com/abdullaabdullazade/dotfiles ~/dotfiles
 cd ~/dotfiles
 ./fedora-install.sh
+sudo reboot        # pick "Hyprland" in SDDM
 ```
 
-> COPRs: `solopasha/hyprland` · `errornointernet/quickshell` · `atim/starship`
+`fedora-install.sh` does, in order:
+
+1. **Repos** — RPM Fusion, COPRs (`solopasha/hyprland`, `errornointernet/quickshell`,
+   `atim/starship`, `deltacopy/darkly`), `home:luisbocanegra`, VS Code, Brave
+2. **Packages** — everything in `packages.txt`
+3. **Flatpaks** — Discord, DBeaver
+4. **Fonts** — JetBrainsMono Nerd Font, Material Symbols Rounded
+5. **Cursor** — Bibata Modern Classic / Ice
+6. **Login screen** — SDDM + `sddm-astronaut-theme` (purple_leaves), replaces GDM
+7. **VS Code** — extensions from `vscode/extensions.txt`
+8. **Dotfiles** — `./install.sh`
+9. **GTK** — adw-gtk3-dark, Bibata cursor, dark mode
+
+Every step can be re-run safely.
 
 ### Manual / other distro
 
@@ -64,6 +79,10 @@ Use `--copy` to copy instead of symlink.
 | `config/gtk-*` `qt5ct` `qt6ct` `Kvantum` `kdeglobals` `fontconfig` | GTK + Qt theming |
 | `config/starship.toml` | prompt |
 | `home/` | `.bashrc` `.bash_profile` `.zshrc` `.gitconfig` |
+| `vscode/` | VS Code `settings.json`, `keybindings.json`, `extensions.txt` |
+| `sddm/` | SDDM config + astronaut theme preset |
+| `config/environment.d/` `wireplumber/` `xdg-desktop-portal/` | session env, Bluetooth no-suspend, portal backends |
+| `config/*-flags.conf` `mimeapps.list` `user-dirs.dirs` `git/` | Chromium/Code flags, default apps, XDG dirs, global gitignore |
 | `bin/` | scripts linked into `~/.local/bin` (see [Display switching](#display-switching)) |
 | `wallpapers/` | copied to `~/Pictures/Wallpapers` |
 
