@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Hyprland display switcher: scr laptop|hdmi|extend|mirror
+# Hyprland display switcher: scr laptop|hdmi|right|left|mirror
+# right/left = extend, HDMI monitor placed to the right/left of the laptop
 set -u
 mode="${1:-$(basename "$0" | sed -E 's/^s(cr|rc)-//')}"
 
@@ -15,6 +16,10 @@ restart_bar() {
     hyprctl dispatch exec "qs -c ii" >/dev/null
 }
 
+if [[ "$mode" =~ ^(hdmi|right|extend|left|mirror)$ ]] && [ "$(cat /sys/class/drm/card*-HDMI-A-1/status 2>/dev/null)" != connected ]; then
+    echo "scr: HDMI-A-1 not connected"; exit 1
+fi
+
 case "$mode" in
     laptop)
         hyprctl keyword monitor eDP-1,1920x1200@60,0x0,1 >/dev/null
@@ -24,15 +29,18 @@ case "$mode" in
         hyprctl keyword monitor HDMI-A-1,1920x1080@60,0x0,1 >/dev/null
         sleep 1; move_all HDMI-A-1
         hyprctl keyword monitor eDP-1,disable >/dev/null ;;
-    extend)
+    right|extend)
         hyprctl keyword monitor eDP-1,1920x1200@60,0x0,1 >/dev/null
         hyprctl keyword monitor HDMI-A-1,1920x1080@60,1920x0,1 >/dev/null ;;
+    left)
+        hyprctl keyword monitor HDMI-A-1,1920x1080@60,0x0,1 >/dev/null
+        hyprctl keyword monitor eDP-1,1920x1200@60,1920x0,1 >/dev/null ;;
     mirror)
         hyprctl keyword monitor HDMI-A-1,1920x1080@60,0x0,1 >/dev/null
         sleep 1; move_all HDMI-A-1
         hyprctl keyword monitor eDP-1,1920x1200@60,0x0,1,mirror,HDMI-A-1 >/dev/null ;;
     *)
-        echo "usage: scr laptop|hdmi|extend|mirror"; exit 1 ;;
+        echo "usage: scr laptop|hdmi|right|left|mirror"; exit 1 ;;
 esac
 restart_bar
 echo "scr: $mode"

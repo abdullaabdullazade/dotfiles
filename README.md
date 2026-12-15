@@ -83,7 +83,8 @@ Works from bash, fish and zsh.
 ```bash
 scr-laptop   # laptop only, HDMI off
 scr-hdmi     # HDMI only, laptop off
-scr-extend   # laptop left, HDMI right
+scr-right    # extend: HDMI to the right of the laptop (scr-extend = same)
+scr-left     # extend: HDMI to the left of the laptop
 scr-mirror   # HDMI is the main screen, laptop mirrors it
 ```
 
