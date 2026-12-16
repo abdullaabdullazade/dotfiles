@@ -43,11 +43,11 @@ sudo reboot        # pick "Hyprland" in SDDM
    come as pinned RPMs from the [`hyprland-0.51.1-fc43`](https://github.com/abdullaabdullazade/dotfiles/releases/tag/hyprland-0.51.1-fc43)
    release (`solopasha/hyprland` dropped Fedora 43), locked with `dnf versionlock`
 2. **Packages** — everything in `packages.txt`
+   Then **Wi-Fi / Bluetooth / network** fixes — `system/install-system.sh` (see below)
 3. **Flatpaks** — Discord, DBeaver
 4. **Fonts** — JetBrainsMono Nerd Font, Material Symbols Rounded
 5. **Cursor** — Bibata Modern Classic / Ice
 6. **Login screen** — SDDM + `sddm-astronaut-theme` (purple_leaves), replaces GDM
-6b. **Wi-Fi / Bluetooth / network** — `system/install-system.sh` (see below)
 7. **VS Code** — extensions from `vscode/extensions.txt`
 8. **Dotfiles** — `./install.sh`
 9. **GTK** — adw-gtk3-dark, Bibata cursor, dark mode
