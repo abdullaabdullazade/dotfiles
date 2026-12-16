@@ -38,8 +38,10 @@ sudo reboot        # pick "Hyprland" in SDDM
 
 `fedora-install.sh` does, in order:
 
-1. **Repos** — RPM Fusion, COPRs (`solopasha/hyprland`, `errornointernet/quickshell`,
-   `atim/starship`, `deltacopy/darkly`), `home:luisbocanegra`, VS Code, Brave
+1. **Repos** — RPM Fusion, COPRs (`errornointernet/quickshell`, `atim/starship`,
+   `deltacopy/darkly`), VS Code, Brave. Hyprland 0.51.1 and kde-material-you-colors
+   come as pinned RPMs from the [`hyprland-0.51.1-fc43`](https://github.com/abdullaabdullazade/dotfiles/releases/tag/hyprland-0.51.1-fc43)
+   release (`solopasha/hyprland` dropped Fedora 43), locked with `dnf versionlock`
 2. **Packages** — everything in `packages.txt`
 3. **Flatpaks** — Discord, DBeaver
 4. **Fonts** — JetBrainsMono Nerd Font, Material Symbols Rounded

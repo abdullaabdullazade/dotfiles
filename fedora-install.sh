@@ -5,7 +5,8 @@
 #   cd ~/dotfiles && ./fedora-install.sh
 #
 # Steps (each is safe to re-run):
-#   1. repos     RPM Fusion, COPRs, home:luisbocanegra, VS Code, Brave
+#   1. repos     RPM Fusion, COPRs, VS Code, Brave, pinned Hyprland 0.51.1 +
+#                kde-material-you-colors RPMs (GitHub release)
 #   2. packages  everything in packages.txt
 #   3. flatpaks  Discord, DBeaver (Flathub)
 #   4. fonts     JetBrainsMono Nerd Font, Material Symbols Rounded
@@ -35,19 +36,14 @@ info "repos"
 sudo dnf -y install \
   "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-${FEDORA}.noarch.rpm" \
   "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-${FEDORA}.noarch.rpm" \
-  dnf-plugins-core git curl tar xz unzip || true
+  dnf5-plugins git curl tar xz unzip || true
 
 COPRS=(
-  solopasha/hyprland          # hyprland + hypr* tools, matugen, swww, grimblast, cliphist
   errornointernet/quickshell  # quickshell-git (the illogical-impulse bar)
   atim/starship
   deltacopy/darkly            # Qt style
 )
 for c in "${COPRS[@]}"; do sudo dnf -y copr enable "$c"; done
-
-# kde-material-you-colors, python-materialyoucolor, python-pywal16
-sudo curl -fsSL -o /etc/yum.repos.d/home:luisbocanegra.repo \
-  "https://download.opensuse.org/repositories/home:/luisbocanegra/Fedora_${FEDORA}/home:luisbocanegra.repo"
 
 # VS Code
 sudo rpm --import https://packages.microsoft.com/keys/microsoft.asc
@@ -66,6 +62,24 @@ EOF
 sudo dnf config-manager addrepo --overwrite \
   --from-repofile=https://brave-browser-rpm-release.s3.brave.com/brave-browser.repo
 
+# Hyprland 0.51.1 stack. solopasha/hyprland dropped Fedora 43 and newer Hyprland
+# releases change config syntax this setup was written for, so the exact RPMs from the
+# reference machine are published as a GitHub release and pinned. The release also
+# carries kde-material-you-colors 2.2.0 (+ pywal16, materialyoucolor): newer builds
+# from home:luisbocanegra need a pygobject that Fedora 43 does not ship.
+info "hyprland 0.51.1 (pinned RPMs from GitHub release)"
+HYPR_TAG="hyprland-0.51.1-fc43"
+HYPR_DIR="$(mktemp -d)"
+gh_api="https://api.github.com/repos/abdullaabdullazade/dotfiles/releases/tags/$HYPR_TAG"
+curl -fsSL "$gh_api" | grep -oE '"browser_download_url": *"[^"]+\.rpm"' | cut -d'"' -f4 \
+  | while read -r url; do curl -fsSL -o "$HYPR_DIR/$(basename "$url")" "$url"; done
+ls "$HYPR_DIR"/*.rpm >/dev/null 2>&1 || { echo "could not download $HYPR_TAG RPMs"; exit 1; }
+sudo dnf -y install "$HYPR_DIR"/*.rpm
+HYPR_PKGS=$(for f in "$HYPR_DIR"/*.rpm; do rpm -qp --qf '%{NAME}\n' "$f"; done)
+# shellcheck disable=SC2086
+sudo dnf versionlock add $HYPR_PKGS >/dev/null || true
+rm -rf "$HYPR_DIR"
+
 # ------------------------------------------------------------- 2. packages
 info "packages (packages.txt)"
 # shellcheck disable=SC2046
@@ -73,8 +87,8 @@ sudo dnf -y install --refresh $(grep -vE '^\s*#|^\s*$' packages.txt)
 
 # ------------------------------------------------------------- 3. flatpaks
 info "flatpaks"
-flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak install -y --user flathub com.discordapp.Discord io.dbeaver.DBeaverCommunity || warn "flatpak install failed — skipping"
+{ flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo &&
+  flatpak install -y --user flathub com.discordapp.Discord io.dbeaver.DBeaverCommunity; } || warn "flatpak install failed — skipping"
 
 # ---------------------------------------------------------------- 4. fonts
 info "fonts -> ~/.local/share/fonts"
@@ -127,13 +141,14 @@ info "deploying dotfiles"
 
 # ------------------------------------------------------------ 9. gsettings
 info "gsettings"
-gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3-dark'
-gsettings set org.gnome.desktop.interface icon-theme 'Adwaita'
-gsettings set org.gnome.desktop.interface cursor-theme 'Bibata-Modern-Classic'
-gsettings set org.gnome.desktop.interface cursor-size 24
-gsettings set org.gnome.desktop.interface font-name 'Adwaita Sans 11'
-gsettings set org.gnome.desktop.interface monospace-font-name 'Adwaita Mono 11'
-gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
+gs() { gsettings set org.gnome.desktop.interface "$@" 2>/dev/null || warn "gsettings $1 failed (no session bus?) — re-run later"; }
+gs gtk-theme 'adw-gtk3-dark'
+gs icon-theme 'Adwaita'
+gs cursor-theme 'Bibata-Modern-Classic'
+gs cursor-size 24
+gs font-name 'Adwaita Sans 11'
+gs monospace-font-name 'Adwaita Mono 11'
+gs color-scheme 'prefer-dark'
 xdg-user-dirs-update 2>/dev/null || true
 
 echo

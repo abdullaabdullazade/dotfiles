@@ -1,7 +1,7 @@
 # Packages this setup needs (Fedora 43 / dnf). Only what is installed on the
 # reference machine. fedora-install.sh enables the repos first.
 
-# --- Hyprland (copr: solopasha/hyprland) ---
+# --- Hyprland 0.51.1 (pinned RPMs from the GitHub release) ---
 hyprland
 hyprland-uwsm
 uwsm
@@ -33,7 +33,7 @@ qt6-qtvirtualkeyboard
 kf6-kirigami
 kf6-syntax-highlighting
 
-# --- Material You colours (repo: home:luisbocanegra) ---
+# --- Material You colours (pinned RPMs from the GitHub release) ---
 kde-material-you-colors
 python-materialyoucolor
 python-pywal16
