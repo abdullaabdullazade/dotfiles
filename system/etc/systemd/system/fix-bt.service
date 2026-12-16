@@ -1,0 +1,17 @@
+[Unit]
+Description=Fix MediaTek MT7902 Bluetooth Timeout
+After=multi-user.target
+Wants=bluetooth.service
+
+[Service]
+Type=oneshot
+# Sistem tam açılandan sonra 5 saniyə gözlə ki, çip özünə gəlsin
+ExecStartPre=/usr/bin/sleep 5
+# Sənin işləyən komandaların (yolunu drayverlərin olduğu yerə uyğunlaşdır)
+ExecStart=/usr/sbin/modprobe btmtk
+ExecStart=/usr/sbin/modprobe btusb
+# Bluetooth servisini yenidən başlat
+ExecStartPost=/usr/bin/systemctl restart bluetooth
+
+[Install]
+WantedBy=multi-user.target

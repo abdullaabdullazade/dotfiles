@@ -1,0 +1,97 @@
+#!/bin/bash
+# Windows-like roaming for the MT7902 without wpa_supplicant's in-place
+# reassociation, which is what hangs the firmware (openwrt/mt76#1167).
+# The no-roam hook keeps each connection on its AP; this moves to a clearly
+# stronger AP of the same network when the signal stays weak, through a fresh
+# activation (NetworkManager disconnects, resets the interface, connects).
+WEAK=${WEAK:--72}             # dBm: look for a better AP at or below this
+WEAK_CHECKS=${WEAK_CHECKS:-3} # consecutive weak readings before acting
+MIN_TARGET=${MIN_TARGET:--70} # dBm: never move to an AP weaker than this
+BETTER_BY=${BETTER_BY:-10}    # dB: the other AP must be this much stronger
+CHECK=${CHECK:-15}            # s between signal checks
+SCAN_GAP=${SCAN_GAP:-60}      # s between scans we trigger
+SWITCH_GAP=${SWITCH_GAP:-120} # s after a switch before the next one
+DRY_RUN=${DRY_RUN:-0}
+
+last_scan=0; last_switch=0; weak_count=0
+
+wifi_iface() {
+    local d
+    for d in /sys/class/net/*/wireless; do
+        d=${d%/wireless}; d=${d##*/}
+        iw dev "$d" link 2>/dev/null | grep -q '^Connected to' && { echo "$d"; return; }
+    done
+}
+
+# Averaged signal of the current AP. A single "signal:" reading can be a
+# glitch (-100 dBm while the link is fine), so prefer the driver's average and
+# drop values no working link has.
+current_signal() {
+    local s
+    s=$(iw dev "$1" station dump 2>/dev/null | awk '/signal avg:/{ print $3; exit }')
+    [ -n "$s" ] || s=$(iw dev "$1" link 2>/dev/null | awk '/signal:/{ print $2; exit }')
+    [ -n "$s" ] && (( s > -95 && s < 0 )) && echo "$s"
+}
+
+# strongest other BSS of the same SSID from the scan cache: "<bssid> <dBm>".
+# $4 is the profile's band (a = 5 GHz, bg = 2.4 GHz, empty = any): an AP in
+# the other band would only make NetworkManager fail the activation.
+best_other_bss() {
+    iw dev "$1" scan dump 2>/dev/null | awk -v ssid="$2" -v cur="$3" -v band="$4" '
+        /^BSS /    { bss = substr($2, 1, 17); sig = ""; freq = 0; next }
+        /\tfreq:/  { freq = int($2); next }
+        /\tsignal:/ { sig = int($2); next }
+        /\tSSID: / { s = substr($0, index($0, "SSID: ") + 6)
+                     if (band == "a" && freq < 4900) next
+                     if (band == "bg" && freq > 2500) next
+                     if (s == ssid && bss != cur && sig != "" && (best == "" || sig > bestsig)) {
+                         best = bss; bestsig = sig } }
+        END { if (best != "") print best, bestsig }'
+}
+
+# NetworkManager only connects to an AP it has in its own list
+nm_sees() {
+    nmcli -t -f BSSID device wifi list ifname "$1" --rescan no 2>/dev/null |
+        tr -d '\\' | grep -qix "$2"
+}
+
+while sleep "$CHECK"; do
+    iface=$(wifi_iface) || true
+    [ -n "$iface" ] || { weak_count=0; continue; }
+    link=$(iw dev "$iface" link)
+    cur=$(awk '/^Connected to/{print $3}' <<<"$link")
+    ssid=$(sed -n 's/^\tSSID: //p' <<<"$link")
+    sig=$(current_signal "$iface")
+    [ -n "$sig" ] && [ -n "$ssid" ] || continue
+    if (( sig > WEAK )); then weak_count=0; continue; fi
+    (( ++weak_count >= WEAK_CHECKS )) || continue
+
+    now=$(date +%s)
+    (( now - last_switch >= SWITCH_GAP )) || continue
+    if (( now - last_scan >= SCAN_GAP )); then
+        nmcli device wifi rescan ifname "$iface" 2>/dev/null
+        last_scan=$now
+        sleep 5
+    fi
+
+    uuid=$(nmcli -g GENERAL.CON-UUID device show "$iface")
+    [ -n "$uuid" ] || continue
+    band=$(nmcli -g 802-11-wireless.band connection show uuid "$uuid" 2>/dev/null)
+
+    read -r best best_sig <<<"$(best_other_bss "$iface" "$ssid" "$cur" "$band")"
+    [ -n "$best" ] || continue
+    (( best_sig >= MIN_TARGET && best_sig - sig >= BETTER_BY )) || continue
+    nm_sees "$iface" "$best" || continue
+
+    logger -t mt7902-smart-roam "$ssid: $cur at ${sig} dBm, moving to $best at ${best_sig} dBm"
+    last_switch=$now; weak_count=0
+    [ "$DRY_RUN" = 1 ] && continue
+    if ! nmcli connection up uuid "$uuid" ifname "$iface" ap "$best" >/dev/null 2>&1; then
+        logger -t mt7902-smart-roam "switch to $best failed, NetworkManager will reconnect"
+        continue
+    fi
+    now_bss=$(iw dev "$iface" link | awk '/^Connected to/{print $3}')
+    [ "$now_bss" = "$best" ] ||
+        logger -t mt7902-smart-roam "NetworkManager joined ${now_bss:-nothing} instead of $best"
+    last_switch=$(date +%s)
+done

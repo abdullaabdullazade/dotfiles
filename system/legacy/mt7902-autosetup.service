@@ -1,0 +1,13 @@
+[Unit]
+Description=Manual Load MT7902 Bluetooth Drivers
+After=network.target
+
+[Service]
+Type=oneshot
+# Sistem tam oyanandan 10 saniyə sonra işə düşsün ki, timeout olmasın
+ExecStartPre=/usr/bin/sleep 10
+ExecStart=/usr/local/bin/load-mt7902.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

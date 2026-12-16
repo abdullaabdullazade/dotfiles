@@ -47,6 +47,7 @@ sudo reboot        # pick "Hyprland" in SDDM
 4. **Fonts** — JetBrainsMono Nerd Font, Material Symbols Rounded
 5. **Cursor** — Bibata Modern Classic / Ice
 6. **Login screen** — SDDM + `sddm-astronaut-theme` (purple_leaves), replaces GDM
+6b. **Wi-Fi / Bluetooth / network** — `system/install-system.sh` (see below)
 7. **VS Code** — extensions from `vscode/extensions.txt`
 8. **Dotfiles** — `./install.sh`
 9. **GTK** — adw-gtk3-dark, Bibata cursor, dark mode
@@ -94,6 +95,21 @@ Use `--copy` to copy instead of symlink.
 ./sysinfo.sh        # host, hardware, and which tracked config each tool uses
 ./install.sh --help
 ```
+
+## Wi-Fi, Bluetooth, network (system/)
+
+`sudo ./system/install-system.sh` (also run by `fedora-install.sh`) copies
+`system/etc` and `system/usr` into `/` and enables the units:
+
+| Area | Fix |
+|------|-----|
+| Wi-Fi | powersave off · regulatory domain AZ · `mt7921e disable_aspm=Y` + `pcie_aspm=off` · no-roam dispatcher · smart-roam service · watchdog that reloads the driver after repeated auth timeouts |
+| Bluetooth | btusb autosuspend off · btusb kept out of the initramfs (random boot hang) · `fix-bt.service` · bluez `AutoEnable=true` |
+| Network | TCP BBR + fq · swappiness 10 |
+
+MT7902-only pieces are skipped when the card (PCI `14c3:7902`) is absent.
+`system/legacy/` keeps the old out-of-tree-driver units for reference; they are not installed.
+Saved Wi-Fi networks (passwords) are **not** in this repo.
 
 ## Display switching
 

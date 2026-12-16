@@ -1,0 +1,11 @@
+[Unit]
+Description=MT7902 Wi-Fi Auto-Wakeup (Bulletproof)
+After=multi-user.target
+
+[Service]
+Type=idle
+ExecStart=/bin/bash -c "modprobe -r mt7902e 2>/dev/null; echo 1 > /sys/bus/pci/rescan; sleep 4; modprobe mt7902e disable_aspm=1 disable_rpm=1"
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

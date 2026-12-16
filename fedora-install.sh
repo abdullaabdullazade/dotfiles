@@ -8,6 +8,7 @@
 #   1. repos     RPM Fusion, COPRs, VS Code, Brave, pinned Hyprland 0.51.1 +
 #                kde-material-you-colors RPMs (GitHub release)
 #   2. packages  everything in packages.txt
+#   2b. system   Wi-Fi/Bluetooth/network fixes (system/install-system.sh)
 #   3. flatpaks  Discord, DBeaver (Flathub)
 #   4. fonts     JetBrainsMono Nerd Font, Material Symbols Rounded
 #   5. cursor    Bibata Modern Classic / Ice
@@ -84,6 +85,10 @@ rm -rf "$HYPR_DIR"
 info "packages (packages.txt)"
 # shellcheck disable=SC2046
 sudo dnf -y install --refresh $(grep -vE '^\s*#|^\s*$' packages.txt)
+
+# ------------------------------------------------------- 2b. system fixes
+info "system fixes: Wi-Fi / Bluetooth / network (system/install-system.sh)"
+sudo "$REPO/system/install-system.sh"
 
 # ------------------------------------------------------------- 3. flatpaks
 info "flatpaks"
